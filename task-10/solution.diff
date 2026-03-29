@@ -1,0 +1,48 @@
+diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,40 @@
++from flask import Flask, request, jsonify
++import re
++
++app = Flask(__name__)
++inventory = {}
++
++@app.route("/api/inventory/bulk", methods=["POST"])
++def bulk_import():
++    data = request.get_json() or {}
++    if "items" not in data or not isinstance(data["items"], list):
++        return jsonify({"error": "items must be a list"}), 400
++    if len(data["items"]) == 0:
++        return jsonify({"error": "items list is empty"}), 400
++    if len(data["items"]) > 100:
++        return jsonify({"error": "Too many items (max 100)"}), 400
++    results = []
++    imported = 0
++    failed = 0
++    for item in data["items"]:
++        sku = item.get("sku")
++        if not sku or not re.match(r"^[A-Za-z0-9]{3,20}$", str(sku)):
++            results.append({"sku": sku, "status": "error", "error": "Invalid SKU"})
++            failed += 1
++            continue
++        if not item.get("name") or not isinstance(item["name"], str):
++            results.append({"sku": sku, "status": "error", "error": "Invalid name"})
++            failed += 1
++            continue
++        if not isinstance(item.get("quantity"), int) or item["quantity"] < 0:
++            results.append({"sku": sku, "status": "error", "error": "Invalid quantity"})
++            failed += 1
++            continue
++        if not isinstance(item.get("price"), (int, float)) or item["price"] <= 0:
++            results.append({"sku": sku, "status": "error", "error": "Invalid price"})
++            failed += 1
++            continue
++        inventory[sku] = {"sku": sku, "name": item["name"], "quantity": item["quantity"], "price": item["price"]}
++        results.append({"sku": sku, "status": "ok"})
++        imported += 1
++    return jsonify({"imported": imported, "failed": failed, "results": results}), 207
++
++if __name__ == "__main__":
++    app.run(port=5010)

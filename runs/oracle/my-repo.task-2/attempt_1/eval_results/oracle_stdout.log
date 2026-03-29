@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /app
+plugins: timeout-2.4.0
+collecting ... collected 7 items
+
+tasks/task-2/task_tests.py::test_successful_login_returns_200 PASSED     [ 14%]
+tasks/task-2/task_tests.py::test_successful_login_returns_token PASSED   [ 28%]
+tasks/task-2/task_tests.py::test_wrong_password_returns_401 PASSED       [ 42%]
+tasks/task-2/task_tests.py::test_nonexistent_user_returns_401 PASSED     [ 57%]
+tasks/task-2/task_tests.py::test_missing_password_returns_400 PASSED     [ 71%]
+tasks/task-2/task_tests.py::test_missing_username_returns_400 PASSED     [ 85%]
+tasks/task-2/task_tests.py::test_error_message_does_not_distinguish_user_vs_password PASSED [100%]
+
+============================== 7 passed in 1.76s ===============================

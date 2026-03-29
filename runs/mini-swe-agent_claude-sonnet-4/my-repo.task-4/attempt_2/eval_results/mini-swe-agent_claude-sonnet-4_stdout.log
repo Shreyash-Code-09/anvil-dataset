@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /app
+plugins: timeout-2.4.0
+collecting ... collected 9 items
+
+tasks/task-4/task_tests.py::test_default_pagination_returns_10_items PASSED [ 11%]
+tasks/task-4/task_tests.py::test_total_reflects_all_products PASSED      [ 22%]
+tasks/task-4/task_tests.py::test_second_page_returns_correct_items PASSED [ 33%]
+tasks/task-4/task_tests.py::test_last_partial_page PASSED                [ 44%]
+tasks/task-4/task_tests.py::test_page_beyond_last_returns_empty_items PASSED [ 55%]
+tasks/task-4/task_tests.py::test_invalid_page_returns_400 PASSED         [ 66%]
+tasks/task-4/task_tests.py::test_negative_per_page_returns_400 PASSED    [ 77%]
+tasks/task-4/task_tests.py::test_per_page_clamped_to_50 PASSED           [ 88%]
+tasks/task-4/task_tests.py::test_non_integer_page_returns_400 PASSED     [100%]
+
+============================== 9 passed in 2.07s ===============================

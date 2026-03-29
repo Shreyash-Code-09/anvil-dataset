@@ -1,0 +1,87 @@
+{
+  "metadata": {
+    "model": "openrouter/anthropic/claude-sonnet-4",
+    "dataset": "my-dataset",
+    "agent": "mini-swe-agent",
+    "k": 5,
+    "n_tasks": 10,
+    "total_runs": 50,
+    "duration_seconds": 761.9116814136505
+  },
+  "aggregate": {
+    "pass_at_1": 1.0,
+    "pass_at_5": 1.0
+  },
+  "per_instance": {
+    "my-repo.task-1": {
+      "attempts": 5,
+      "successes": 5,
+      "pass_at_1": 1.0,
+      "pass_at_5": 1.0,
+      "solved": true
+    },
+    "my-repo.task-10": {
+      "attempts": 5,
+      "successes": 5,
+      "pass_at_1": 1.0,
+      "pass_at_5": 1.0,
+      "solved": true
+    },
+    "my-repo.task-2": {
+      "attempts": 5,
+      "successes": 5,
+      "pass_at_1": 1.0,
+      "pass_at_5": 1.0,
+      "solved": true
+    },
+    "my-repo.task-3": {
+      "attempts": 5,
+      "successes": 5,
+      "pass_at_1": 1.0,
+      "pass_at_5": 1.0,
+      "solved": true
+    },
+    "my-repo.task-4": {
+      "attempts": 5,
+      "successes": 5,
+      "pass_at_1": 1.0,
+      "pass_at_5": 1.0,
+      "solved": true
+    },
+    "my-repo.task-5": {
+      "attempts": 5,
+      "successes": 5,
+      "pass_at_1": 1.0,
+      "pass_at_5": 1.0,
+      "solved": true
+    },
+    "my-repo.task-6": {
+      "attempts": 5,
+      "successes": 5,
+      "pass_at_1": 1.0,
+      "pass_at_5": 1.0,
+      "solved": true
+    },
+    "my-repo.task-7": {
+      "attempts": 5,
+      "successes": 5,
+      "pass_at_1": 1.0,
+      "pass_at_5": 1.0,
+      "solved": true
+    },
+    "my-repo.task-8": {
+      "attempts": 5,
+      "successes": 5,
+      "pass_at_1": 1.0,
+      "pass_at_5": 1.0,
+      "solved": true
+    },
+    "my-repo.task-9": {
+      "attempts": 5,
+      "successes": 5,
+      "pass_at_1": 1.0,
+      "pass_at_5": 1.0,
+      "solved": true
+    }
+  }
+}

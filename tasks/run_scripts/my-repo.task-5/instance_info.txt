@@ -1,0 +1,4 @@
+Instance ID: my-repo.task-5
+Test Files: tasks/task-5/task_tests.py
+FAIL_TO_PASS: ['test_ping_returns_200_within_limit', 'test_status_returns_200_within_limit', 'test_ping_rate_limit_triggers_429', 'test_rate_limit_error_body', 'test_rate_limit_resets_after_window', 'test_ping_allows_exactly_max_calls']
+PASS_TO_PASS: []

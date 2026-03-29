@@ -1,0 +1,33 @@
+diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,28 @@
++from flask import Flask, request, jsonify
++import hmac, hashlib, json
++
++app = Flask(__name__)
++WEBHOOK_SECRET = "supersecretkey"
++received_events = []
++
++@app.route("/api/webhook", methods=["POST"])
++def webhook():
++    sig = request.headers.get("X-Signature")
++    event_type = request.headers.get("X-Event-Type")
++    if not sig:
++        return jsonify({"error": "Missing signature"}), 400
++    if not event_type:
++        return jsonify({"error": "Missing event type"}), 400
++    body = request.get_data()
++    expected = hmac.new(WEBHOOK_SECRET.encode(), body, hashlib.sha256).hexdigest()
++    if not hmac.compare_digest(expected, sig):
++        return jsonify({"error": "Invalid signature"}), 401
++    try:
++        payload = json.loads(body)
++    except json.JSONDecodeError:
++        return jsonify({"error": "Invalid JSON body"}), 400
++    received_events.append({"event_type": event_type, "payload": payload})
++    return jsonify({"message": "Webhook received", "event_type": event_type}), 200
++
++if __name__ == "__main__":
++    app.run(port=5007)

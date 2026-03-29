@@ -1,0 +1,4 @@
+Instance ID: my-repo.task-11
+Test Files: tasks/task-11/task_tests.py
+FAIL_TO_PASS: ['test_successful_login_returns_200', 'test_successful_login_returns_token', 'test_wrong_password_returns_401', 'test_nonexistent_user_returns_401', 'test_missing_password_returns_400', 'test_missing_username_returns_400', 'test_error_message_does_not_distinguish_user_vs_password']
+PASS_TO_PASS: []

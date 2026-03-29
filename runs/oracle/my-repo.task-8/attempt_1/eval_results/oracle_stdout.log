@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /app
+plugins: timeout-2.4.0
+collecting ... collected 9 items
+
+tasks/task-8/task_tests.py::test_patch_display_name_returns_200 PASSED   [ 11%]
+tasks/task-8/task_tests.py::test_patch_preserves_unchanged_fields PASSED [ 22%]
+tasks/task-8/task_tests.py::test_nonexistent_profile_returns_404 PASSED  [ 33%]
+tasks/task-8/task_tests.py::test_updating_id_returns_400 PASSED          [ 44%]
+tasks/task-8/task_tests.py::test_bio_too_long_returns_400 PASSED         [ 55%]
+tasks/task-8/task_tests.py::test_invalid_website_scheme_returns_400 PASSED [ 66%]
+tasks/task-8/task_tests.py::test_valid_website_accepted PASSED           [ 77%]
+tasks/task-8/task_tests.py::test_is_public_string_returns_400 PASSED     [ 88%]
+tasks/task-8/task_tests.py::test_empty_body_returns_profile_unchanged PASSED [100%]
+
+============================== 9 passed in 1.81s ===============================

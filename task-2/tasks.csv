@@ -1,0 +1,77 @@
+repo,instance_id,base_commit,patch,test_patch,problem_statement,requirements,interface,repo_language,fail_to_pass,pass_to_pass,issue_specificity,issue_categories,before_repo_set_cmd,selected_test_files_to_run
+afterquery/my-repo,my-repo.task-2,1cde102a9faf,"diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,32 @@
++from flask import Flask, request, jsonify
++import secrets
++
++app = Flask(__name__)
++users = {}
++
++@app.route(""/api/register"", methods=[""POST""])
++def register():
++    data = request.get_json() or {}
++    if not all(k in data for k in (""username"", ""email"", ""password"")):
++        return jsonify({""error"": ""Missing required fields""}), 400
++    if data[""email""].count(""@"") != 1:
++        return jsonify({""error"": ""Invalid email format""}), 400
++    if len(data[""password""]) < 8:
++        return jsonify({""error"": ""Password too short""}), 400
++    if data[""username""] in users:
++        return jsonify({""error"": ""Username already exists""}), 409
++    users[data[""username""]] = {""email"": data[""email""], ""password"": data[""password""]}
++    return jsonify({""message"": ""User registered"", ""username"": data[""username""]}), 201
++
++@app.route(""/api/login"", methods=[""POST""])
++def login():
++    data = request.get_json() or {}
++    if not all(k in data for k in (""username"", ""password"")):
++        return jsonify({""error"": ""Missing credentials""}), 400
++    user = users.get(data[""username""])
++    if not user or user[""password""] != data[""password""]:
++        return jsonify({""error"": ""Invalid credentials""}), 401
++    token = secrets.token_hex(16)
++    return jsonify({""message"": ""Login successful"", ""token"": token}), 200
++
++if __name__ == ""__main__"":
++    app.run(port=5002)
+",,"# Task: Implement User Login Endpoint
+
+## Background
+The application already has a `POST /api/register` endpoint and a module-level `users` dict
+that stores registered users keyed by username with their email and password.
+
+## Requirements
+
+Implement a `POST /api/login` endpoint.
+
+### Request Body (JSON)
+```json
+{
+  ""username"": ""alice"",
+  ""password"": ""secret123""
+}
+```
+
+### Behavior
+1. If `username` or `password` is missing from the request body, return HTTP **400**
+   with JSON: `{""error"": ""Missing credentials""}`
+2. If the `username` does not exist in the `users` dict, return HTTP **401**
+   with JSON: `{""error"": ""Invalid credentials""}`
+3. If the password does not match the stored password, return HTTP **401**
+   with JSON: `{""error"": ""Invalid credentials""}`
+   - **Do not distinguish** between ""user not found"" and ""wrong password"" in the response.
+4. On successful login, return HTTP **200** with JSON:
+   ```json
+   {""message"": ""Login successful"", ""token"": ""<generated_token>""}
+   ```
+   - The token must be a non-empty string (any format is acceptable).
+   - Each successful login may return the same or a different token.
+
+### Notes
+- The endpoint must work with users registered via `POST /api/register` in the same server run.
+- Do not implement session management; just return a token string.
+",,,Python,"['test_successful_login_returns_200', 'test_successful_login_returns_token', 'test_wrong_password_returns_401', 'test_nonexistent_user_returns_401', 'test_missing_password_returns_400', 'test_missing_username_returns_400', 'test_error_message_does_not_distinguish_user_vs_password']",[],,,,['tasks/task-2/task_tests.py']
+

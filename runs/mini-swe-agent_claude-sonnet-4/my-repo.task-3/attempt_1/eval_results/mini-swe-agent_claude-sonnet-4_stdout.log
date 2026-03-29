@@ -1,0 +1,18 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /app
+plugins: timeout-2.4.0
+collecting ... collected 9 items
+
+tasks/task-3/task_tests.py::test_create_note_returns_201 PASSED          [ 11%]
+tasks/task-3/task_tests.py::test_create_note_without_content_defaults_empty PASSED [ 22%]
+tasks/task-3/task_tests.py::test_create_note_missing_title_returns_400 PASSED [ 33%]
+tasks/task-3/task_tests.py::test_list_notes_returns_200_and_array PASSED [ 44%]
+tasks/task-3/task_tests.py::test_get_existing_note_returns_200 PASSED    [ 55%]
+tasks/task-3/task_tests.py::test_get_nonexistent_note_returns_404 PASSED [ 66%]
+tasks/task-3/task_tests.py::test_delete_note_returns_200 PASSED          [ 77%]
+tasks/task-3/task_tests.py::test_deleted_note_not_accessible PASSED      [ 88%]
+tasks/task-3/task_tests.py::test_delete_nonexistent_note_returns_404 PASSED [100%]
+
+============================== 9 passed in 1.82s ===============================

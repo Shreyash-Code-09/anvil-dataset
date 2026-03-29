@@ -1,0 +1,4 @@
+Instance ID: my-repo.task-7
+Test Files: tasks/task-7/task_tests.py
+FAIL_TO_PASS: ['test_valid_webhook_returns_200', 'test_missing_signature_returns_400', 'test_missing_event_type_returns_400', 'test_invalid_signature_returns_401', 'test_invalid_json_body_returns_400', 'test_event_stored_after_successful_webhook', 'test_tampered_body_fails_verification']
+PASS_TO_PASS: []

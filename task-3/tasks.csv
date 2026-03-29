@@ -1,0 +1,183 @@
+repo,instance_id,base_commit,patch,test_patch,problem_statement,requirements,interface,repo_language,fail_to_pass,pass_to_pass,issue_specificity,issue_categories,before_repo_set_cmd,selected_test_files_to_run
+afterquery/my-repo,my-repo.task-3,1cde102a9faf,"diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,38 @@
++from flask import Flask, request, jsonify
++
++app = Flask(__name__)
++notes = {}
++next_id = 1
++
++@app.route(""/api/notes"", methods=[""POST""])
++def create_note():
++    global next_id
++    data = request.get_json() or {}
++    if not data.get(""title""):
++        return jsonify({""error"": ""Title is required""}), 400
++    note = {""id"": next_id, ""title"": data[""title""], ""content"": data.get(""content"", """")}
++    notes[next_id] = note
++    next_id += 1
++    return jsonify(note), 201
++
++@app.route(""/api/notes"", methods=[""GET""])
++def list_notes():
++    return jsonify(list(notes.values())), 200
++
++@app.route(""/api/notes/<int:note_id>"", methods=[""GET""])
++def get_note(note_id):
++    note = notes.get(note_id)
++    if not note:
++        return jsonify({""error"": ""Note not found""}), 404
++    return jsonify(note), 200
++
++@app.route(""/api/notes/<int:note_id>"", methods=[""DELETE""])
++def delete_note(note_id):
++    if note_id not in notes:
++        return jsonify({""error"": ""Note not found""}), 404
++    del notes[note_id]
++    return jsonify({""message"": ""Note deleted""}), 200
++
++if __name__ == ""__main__"":
++    app.run(port=5003)
+","import subprocess
+import time
+import signal
+import requests
+import pytest
+
+BASE_URL = ""http://127.0.0.1:5003""
+
+
+@pytest.fixture(scope=""module"", autouse=True)
+def start_server():
+    proc = subprocess.Popen(
+        [""python"", ""app.py""],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    time.sleep(1.5)
+    yield
+    proc.send_signal(signal.SIGTERM)
+    proc.wait()
+
+
+def test_create_note_returns_201():
+    resp = requests.post(f""{BASE_URL}/api/notes"", json={""title"": ""First Note"", ""content"": ""Hello""})
+    assert resp.status_code == 201
+    body = resp.json()
+    assert ""id"" in body
+    assert body[""title""] == ""First Note""
+
+
+def test_create_note_without_content_defaults_empty():
+    resp = requests.post(f""{BASE_URL}/api/notes"", json={""title"": ""No Content""})
+    assert resp.status_code == 201
+    assert resp.json().get(""content"", """") == """"
+
+
+def test_create_note_missing_title_returns_400():
+    resp = requests.post(f""{BASE_URL}/api/notes"", json={""content"": ""no title""})
+    assert resp.status_code == 400
+    assert ""error"" in resp.json()
+
+
+def test_list_notes_returns_200_and_array():
+    resp = requests.get(f""{BASE_URL}/api/notes"")
+    assert resp.status_code == 200
+    assert isinstance(resp.json(), list)
+
+
+def test_get_existing_note_returns_200():
+    create_resp = requests.post(f""{BASE_URL}/api/notes"", json={""title"": ""Gettable"", ""content"": ""yes""})
+    note_id = create_resp.json()[""id""]
+    resp = requests.get(f""{BASE_URL}/api/notes/{note_id}"")
+    assert resp.status_code == 200
+    assert resp.json()[""id""] == note_id
+
+
+def test_get_nonexistent_note_returns_404():
+    resp = requests.get(f""{BASE_URL}/api/notes/99999"")
+    assert resp.status_code == 404
+    assert ""error"" in resp.json()
+
+
+def test_delete_note_returns_200():
+    create_resp = requests.post(f""{BASE_URL}/api/notes"", json={""title"": ""Deletable""})
+    note_id = create_resp.json()[""id""]
+    resp = requests.delete(f""{BASE_URL}/api/notes/{note_id}"")
+    assert resp.status_code == 200
+    assert ""message"" in resp.json()
+
+
+def test_deleted_note_not_accessible():
+    create_resp = requests.post(f""{BASE_URL}/api/notes"", json={""title"": ""Gone""})
+    note_id = create_resp.json()[""id""]
+    requests.delete(f""{BASE_URL}/api/notes/{note_id}"")
+    resp = requests.get(f""{BASE_URL}/api/notes/{note_id}"")
+    assert resp.status_code == 404
+
+
+def test_delete_nonexistent_note_returns_404():
+    resp = requests.delete(f""{BASE_URL}/api/notes/88888"")
+    assert resp.status_code == 404
+","# Task: Implement Notes CRUD Endpoints
+
+## Background
+You are extending a Flask REST API. A module-level dict `notes` stores notes by integer ID.
+A module-level counter `next_id` starts at 1 and increments with each new note.
+
+## Requirements
+
+Implement the following four endpoints:
+
+---
+
+### 1. Create Note — `POST /api/notes`
+
+**Request body:**
+```json
+{""title"": ""My Note"", ""content"": ""Some text here""}
+```
+
+**Behavior:**
+- If `title` is missing or empty string, return **400** with `{""error"": ""Title is required""}`
+- On success, store the note with an auto-incremented integer `id`, return **201**:
+  ```json
+  {""id"": 1, ""title"": ""My Note"", ""content"": ""Some text here""}
+  ```
+- `content` is optional; default to empty string `""""` if absent.
+
+---
+
+### 2. List Notes — `GET /api/notes`
+
+**Behavior:**
+- Return **200** with a JSON array of all notes (may be empty):
+  ```json
+  [{""id"": 1, ""title"": ""My Note"", ""content"": ""Some text here""}]
+  ```
+
+---
+
+### 3. Get Note — `GET /api/notes/<int:note_id>`
+
+**Behavior:**
+- If the note does not exist, return **404** with `{""error"": ""Note not found""}`
+- Otherwise return **200** with the note object.
+
+---
+
+### 4. Delete Note — `DELETE /api/notes/<int:note_id>`
+
+**Behavior:**
+- If the note does not exist, return **404** with `{""error"": ""Note not found""}`
+- Otherwise delete it and return **200** with `{""message"": ""Note deleted""}`
+
+---
+
+### Notes
+- IDs must be positive integers assigned sequentially starting from 1.
+- Deleted note IDs must not be reused.
+",,,Python,"['test_create_note_returns_201', 'test_create_note_without_content_defaults_empty', 'test_create_note_missing_title_returns_400', 'test_list_notes_returns_200_and_array', 'test_get_existing_note_returns_200', 'test_get_nonexistent_note_returns_404', 'test_delete_note_returns_200', 'test_deleted_note_not_accessible', 'test_delete_nonexistent_note_returns_404']",[],,,,['tasks/task-3/task_tests.py']

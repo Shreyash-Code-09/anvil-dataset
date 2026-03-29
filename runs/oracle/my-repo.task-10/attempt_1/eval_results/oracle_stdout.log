@@ -1,0 +1,19 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /app
+plugins: timeout-2.4.0
+collecting ... collected 10 items
+
+tasks/task-10/task_tests.py::test_valid_bulk_import_returns_207 PASSED   [ 10%]
+tasks/task-10/task_tests.py::test_missing_items_key_returns_400 PASSED   [ 20%]
+tasks/task-10/task_tests.py::test_empty_items_list_returns_400 PASSED    [ 30%]
+tasks/task-10/task_tests.py::test_too_many_items_returns_400 PASSED      [ 40%]
+tasks/task-10/task_tests.py::test_invalid_sku_is_reported_in_results PASSED [ 50%]
+tasks/task-10/task_tests.py::test_negative_quantity_is_rejected PASSED   [ 60%]
+tasks/task-10/task_tests.py::test_zero_price_is_rejected PASSED          [ 70%]
+tasks/task-10/task_tests.py::test_existing_sku_is_overwritten PASSED     [ 80%]
+tasks/task-10/task_tests.py::test_all_invalid_items_gives_zero_imported PASSED [ 90%]
+tasks/task-10/task_tests.py::test_results_list_length_matches_input PASSED [100%]
+
+============================== 10 passed in 1.79s ==============================

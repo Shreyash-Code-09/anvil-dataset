@@ -1,0 +1,66 @@
+repo,instance_id,base_commit,patch,test_patch,problem_statement,requirements,interface,repo_language,fail_to_pass,pass_to_pass,issue_specificity,issue_categories,before_repo_set_cmd,selected_test_files_to_run
+afterquery/my-repo,my-repo.task-1,1cde102a9faf,"diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,21 @@
++from flask import Flask, request, jsonify
++
++app = Flask(__name__)
++users = {}
++
++@app.route(""/api/register"", methods=[""POST""])
++def register():
++    data = request.get_json() or {}
++    if not all(k in data for k in (""username"", ""email"", ""password"")):
++        return jsonify({""error"": ""Missing required fields""}), 400
++    if data[""email""].count(""@"") != 1:
++        return jsonify({""error"": ""Invalid email format""}), 400
++    if len(data[""password""]) < 8:
++        return jsonify({""error"": ""Password too short""}), 400
++    if data[""username""] in users:
++        return jsonify({""error"": ""Username already exists""}), 409
++    users[data[""username""]] = {""email"": data[""email""], ""password"": data[""password""]}
++    return jsonify({""message"": ""User registered"", ""username"": data[""username""]}), 201
++
++if __name__ == ""__main__"":
++    app.run(port=5001)
+",,"# Task: Implement User Registration Endpoint
+
+## Background
+You are working on a Flask-based REST API for a task management application.
+A skeleton `app.py` exists with the Flask app initialized and a basic health check route.
+
+## Requirements
+
+Implement a `POST /api/register` endpoint that allows new users to register.
+
+### Request Body (JSON)
+```json
+{
+  ""username"": ""alice"",
+  ""email"": ""alice@example.com"",
+  ""password"": ""secret123""
+}
+```
+
+### Behavior
+1. Validate that `username`, `email`, and `password` are all present in the request body.
+   - If any field is missing, return HTTP **400** with JSON: `{""error"": ""Missing required fields""}`
+2. Validate that `email` contains exactly one `@` character.
+   - If invalid, return HTTP **400** with JSON: `{""error"": ""Invalid email format""}`
+3. Validate that `password` is at least 8 characters long.
+   - If too short, return HTTP **400** with JSON: `{""error"": ""Password too short""}`
+4. Check whether the `username` already exists in the in-memory user store (a module-level dict called `users`).
+   - If taken, return HTTP **409** with JSON: `{""error"": ""Username already exists""}`
+5. On success, store the user and return HTTP **201** with JSON:
+   ```json
+   {""message"": ""User registered"", ""username"": ""alice""}
+   ```
+
+### Notes
+- Store users in a module-level dict: `users = {}`
+- Passwords should be stored as-is (no hashing required for this task)
+- The endpoint must be idempotent within a single server run (same username always conflicts)
+",,,Python,"['test_successful_registration', 'test_missing_field_returns_400', 'test_invalid_email_returns_400', 'test_short_password_returns_400', 'test_duplicate_username_returns_409', 'test_empty_body_returns_400', 'test_response_is_json']",[],,,,['tasks/task-1/task_tests.py']
+

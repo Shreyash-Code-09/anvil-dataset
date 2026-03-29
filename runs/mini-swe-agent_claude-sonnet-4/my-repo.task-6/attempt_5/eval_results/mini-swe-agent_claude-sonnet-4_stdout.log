@@ -1,0 +1,19 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /app
+plugins: timeout-2.4.0
+collecting ... collected 10 items
+
+tasks/task-6/task_tests.py::test_no_filters_returns_all_products PASSED  [ 10%]
+tasks/task-6/task_tests.py::test_search_by_name_substring_case_insensitive PASSED [ 20%]
+tasks/task-6/task_tests.py::test_filter_by_category PASSED               [ 30%]
+tasks/task-6/task_tests.py::test_filter_by_min_price PASSED              [ 40%]
+tasks/task-6/task_tests.py::test_filter_by_max_price PASSED              [ 50%]
+tasks/task-6/task_tests.py::test_combined_filters PASSED                 [ 60%]
+tasks/task-6/task_tests.py::test_invalid_in_stock_value_returns_400 PASSED [ 70%]
+tasks/task-6/task_tests.py::test_invalid_price_filter_returns_400 PASSED [ 80%]
+tasks/task-6/task_tests.py::test_min_price_exceeds_max_price_returns_400 PASSED [ 90%]
+tasks/task-6/task_tests.py::test_no_matches_returns_empty_list PASSED    [100%]
+
+============================== 10 passed in 2.04s ==============================

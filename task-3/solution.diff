@@ -1,0 +1,42 @@
+diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,38 @@
++from flask import Flask, request, jsonify
++
++app = Flask(__name__)
++notes = {}
++next_id = 1
++
++@app.route("/api/notes", methods=["POST"])
++def create_note():
++    global next_id
++    data = request.get_json() or {}
++    if not data.get("title"):
++        return jsonify({"error": "Title is required"}), 400
++    note = {"id": next_id, "title": data["title"], "content": data.get("content", "")}
++    notes[next_id] = note
++    next_id += 1
++    return jsonify(note), 201
++
++@app.route("/api/notes", methods=["GET"])
++def list_notes():
++    return jsonify(list(notes.values())), 200
++
++@app.route("/api/notes/<int:note_id>", methods=["GET"])
++def get_note(note_id):
++    note = notes.get(note_id)
++    if not note:
++        return jsonify({"error": "Note not found"}), 404
++    return jsonify(note), 200
++
++@app.route("/api/notes/<int:note_id>", methods=["DELETE"])
++def delete_note(note_id):
++    if note_id not in notes:
++        return jsonify({"error": "Note not found"}), 404
++    del notes[note_id]
++    return jsonify({"message": "Note deleted"}), 200
++
++if __name__ == "__main__":
++    app.run(port=5003)

@@ -1,0 +1,820 @@
+repo,instance_id,base_commit,patch,test_patch,problem_statement,requirements,interface,repo_language,fail_to_pass,pass_to_pass,issue_specificity,issue_categories,before_repo_set_cmd,selected_test_files_to_run
+afterquery/my-repo,my-repo.task-1,1cde102a9faf,"diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,21 @@
++from flask import Flask, request, jsonify
++
++app = Flask(__name__)
++users = {}
++
++@app.route(""/api/register"", methods=[""POST""])
++def register():
++    data = request.get_json() or {}
++    if not all(k in data for k in (""username"", ""email"", ""password"")):
++        return jsonify({""error"": ""Missing required fields""}), 400
++    if data[""email""].count(""@"") != 1:
++        return jsonify({""error"": ""Invalid email format""}), 400
++    if len(data[""password""]) < 8:
++        return jsonify({""error"": ""Password too short""}), 400
++    if data[""username""] in users:
++        return jsonify({""error"": ""Username already exists""}), 409
++    users[data[""username""]] = {""email"": data[""email""], ""password"": data[""password""]}
++    return jsonify({""message"": ""User registered"", ""username"": data[""username""]}), 201
++
++if __name__ == ""__main__"":
++    app.run(port=5001)
+",,"# Task: Implement User Registration Endpoint
+
+## Background
+You are working on a Flask-based REST API for a task management application.
+A skeleton `app.py` exists with the Flask app initialized and a basic health check route.
+
+## Requirements
+
+Implement a `POST /api/register` endpoint that allows new users to register.
+
+### Request Body (JSON)
+```json
+{
+  ""username"": ""alice"",
+  ""email"": ""alice@example.com"",
+  ""password"": ""secret123""
+}
+```
+
+### Behavior
+1. Validate that `username`, `email`, and `password` are all present in the request body.
+   - If any field is missing, return HTTP **400** with JSON: `{""error"": ""Missing required fields""}`
+2. Validate that `email` contains exactly one `@` character.
+   - If invalid, return HTTP **400** with JSON: `{""error"": ""Invalid email format""}`
+3. Validate that `password` is at least 8 characters long.
+   - If too short, return HTTP **400** with JSON: `{""error"": ""Password too short""}`
+4. Check whether the `username` already exists in the in-memory user store (a module-level dict called `users`).
+   - If taken, return HTTP **409** with JSON: `{""error"": ""Username already exists""}`
+5. On success, store the user and return HTTP **201** with JSON:
+   ```json
+   {""message"": ""User registered"", ""username"": ""alice""}
+   ```
+
+### Notes
+- Store users in a module-level dict: `users = {}`
+- Passwords should be stored as-is (no hashing required for this task)
+- The endpoint must be idempotent within a single server run (same username always conflicts)
+",,,Python,"['test_successful_registration', 'test_missing_field_returns_400', 'test_invalid_email_returns_400', 'test_short_password_returns_400', 'test_duplicate_username_returns_409', 'test_empty_body_returns_400', 'test_response_is_json']",[],,,,['tasks/task-1/task_tests.py']
+afterquery/my-repo,my-repo.task-10,1cde102a9faf,"diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,40 @@
++from flask import Flask, request, jsonify
++import re
++
++app = Flask(__name__)
++inventory = {}
++
++@app.route(""/api/inventory/bulk"", methods=[""POST""])
++def bulk_import():
++    data = request.get_json() or {}
++    if ""items"" not in data or not isinstance(data[""items""], list):
++        return jsonify({""error"": ""items must be a list""}), 400
++    if len(data[""items""]) == 0:
++        return jsonify({""error"": ""items list is empty""}), 400
++    if len(data[""items""]) > 100:
++        return jsonify({""error"": ""Too many items (max 100)""}), 400
++    results = []
++    imported = 0
++    failed = 0
++    for item in data[""items""]:
++        sku = item.get(""sku"")
++        if not sku or not re.match(r""^[A-Za-z0-9]{3,20}$"", str(sku)):
++            results.append({""sku"": sku, ""status"": ""error"", ""error"": ""Invalid SKU""})
++            failed += 1
++            continue
++        if not item.get(""name"") or not isinstance(item[""name""], str):
++            results.append({""sku"": sku, ""status"": ""error"", ""error"": ""Invalid name""})
++            failed += 1
++            continue
++        if not isinstance(item.get(""quantity""), int) or item[""quantity""] < 0:
++            results.append({""sku"": sku, ""status"": ""error"", ""error"": ""Invalid quantity""})
++            failed += 1
++            continue
++        if not isinstance(item.get(""price""), (int, float)) or item[""price""] <= 0:
++            results.append({""sku"": sku, ""status"": ""error"", ""error"": ""Invalid price""})
++            failed += 1
++            continue
++        inventory[sku] = {""sku"": sku, ""name"": item[""name""], ""quantity"": item[""quantity""], ""price"": item[""price""]}
++        results.append({""sku"": sku, ""status"": ""ok""})
++        imported += 1
++    return jsonify({""imported"": imported, ""failed"": failed, ""results"": results}), 207
++
++if __name__ == ""__main__"":
++    app.run(port=5010)
+",,"# Task: Implement Bulk Item Import Endpoint
+
+## Background
+The Flask API manages an inventory system. Items are stored in a module-level dict `inventory`
+keyed by item `sku` (string). Each item has:
+- `sku` (str) — unique identifier, 3–20 alphanumeric characters
+- `name` (str) — non-empty
+- `quantity` (int) — must be >= 0
+- `price` (float) — must be > 0
+
+## Requirements
+
+Implement `POST /api/inventory/bulk` that imports multiple items in one request.
+
+### Request Body (JSON)
+```json
+{
+  ""items"": [
+    {""sku"": ""ABC123"", ""name"": ""Widget"", ""quantity"": 10, ""price"": 4.99},
+    {""sku"": ""DEF456"", ""name"": ""Gadget"", ""quantity"": 0,  ""price"": 12.50}
+  ]
+}
+```
+
+### Behavior
+1. If the top-level `items` key is missing or not a list, return **400**
+   with `{""error"": ""items must be a list""}`
+2. If `items` is an empty list, return **400** with `{""error"": ""items list is empty""}`
+3. If `items` contains more than **100** entries, return **400**
+   with `{""error"": ""Too many items (max 100)""}`
+4. Validate each item independently. For each item, check:
+   - `sku` is present and matches `^[A-Za-z0-9]{3,20}$` — if invalid:
+     `{""sku"": <value or null>, ""error"": ""Invalid SKU""}`
+   - `name` is a non-empty string — if invalid:
+     `{""sku"": <sku>, ""error"": ""Invalid name""}`
+   - `quantity` is an integer >= 0 — if invalid:
+     `{""sku"": <sku>, ""error"": ""Invalid quantity""}`
+   - `price` is a number > 0 — if invalid:
+     `{""sku"": <sku>, ""error"": ""Invalid price""}`
+5. Process all items. Items that pass validation are upserted into `inventory`
+   (insert if new SKU, overwrite if existing).
+6. Return **207 Multi-Status** with:
+```json
+{
+  ""imported"": 2,
+  ""failed"": 1,
+  ""results"": [
+    {""sku"": ""ABC123"", ""status"": ""ok""},
+    {""sku"": ""DEF456"", ""status"": ""ok""},
+    {""sku"": null,     ""status"": ""error"", ""error"": ""Invalid SKU""}
+  ]
+}
+```
+
+### Notes
+- Do NOT short-circuit on the first error — process all items in the list.
+- If a SKU already exists in inventory, overwrite it with the new values.
+- The `imported` count reflects only successfully processed items.
+",,,Python,"['test_valid_bulk_import_returns_207', 'test_missing_items_key_returns_400', 'test_empty_items_list_returns_400', 'test_too_many_items_returns_400', 'test_invalid_sku_is_reported_in_results', 'test_negative_quantity_is_rejected', 'test_zero_price_is_rejected', 'test_existing_sku_is_overwritten', 'test_all_invalid_items_gives_zero_imported', 'test_results_list_length_matches_input']",[],,,,['tasks/task-10/task_tests.py']
+afterquery/my-repo,my-repo.task-2,1cde102a9faf,"diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,32 @@
++from flask import Flask, request, jsonify
++import secrets
++
++app = Flask(__name__)
++users = {}
++
++@app.route(""/api/register"", methods=[""POST""])
++def register():
++    data = request.get_json() or {}
++    if not all(k in data for k in (""username"", ""email"", ""password"")):
++        return jsonify({""error"": ""Missing required fields""}), 400
++    if data[""email""].count(""@"") != 1:
++        return jsonify({""error"": ""Invalid email format""}), 400
++    if len(data[""password""]) < 8:
++        return jsonify({""error"": ""Password too short""}), 400
++    if data[""username""] in users:
++        return jsonify({""error"": ""Username already exists""}), 409
++    users[data[""username""]] = {""email"": data[""email""], ""password"": data[""password""]}
++    return jsonify({""message"": ""User registered"", ""username"": data[""username""]}), 201
++
++@app.route(""/api/login"", methods=[""POST""])
++def login():
++    data = request.get_json() or {}
++    if not all(k in data for k in (""username"", ""password"")):
++        return jsonify({""error"": ""Missing credentials""}), 400
++    user = users.get(data[""username""])
++    if not user or user[""password""] != data[""password""]:
++        return jsonify({""error"": ""Invalid credentials""}), 401
++    token = secrets.token_hex(16)
++    return jsonify({""message"": ""Login successful"", ""token"": token}), 200
++
++if __name__ == ""__main__"":
++    app.run(port=5002)
+",,"# Task: Implement User Login Endpoint
+
+## Background
+The application already has a `POST /api/register` endpoint and a module-level `users` dict
+that stores registered users keyed by username with their email and password.
+
+## Requirements
+
+Implement a `POST /api/login` endpoint.
+
+### Request Body (JSON)
+```json
+{
+  ""username"": ""alice"",
+  ""password"": ""secret123""
+}
+```
+
+### Behavior
+1. If `username` or `password` is missing from the request body, return HTTP **400**
+   with JSON: `{""error"": ""Missing credentials""}`
+2. If the `username` does not exist in the `users` dict, return HTTP **401**
+   with JSON: `{""error"": ""Invalid credentials""}`
+3. If the password does not match the stored password, return HTTP **401**
+   with JSON: `{""error"": ""Invalid credentials""}`
+   - **Do not distinguish** between ""user not found"" and ""wrong password"" in the response.
+4. On successful login, return HTTP **200** with JSON:
+   ```json
+   {""message"": ""Login successful"", ""token"": ""<generated_token>""}
+   ```
+   - The token must be a non-empty string (any format is acceptable).
+   - Each successful login may return the same or a different token.
+
+### Notes
+- The endpoint must work with users registered via `POST /api/register` in the same server run.
+- Do not implement session management; just return a token string.
+",,,Python,"['test_successful_login_returns_200', 'test_successful_login_returns_token', 'test_wrong_password_returns_401', 'test_nonexistent_user_returns_401', 'test_missing_password_returns_400', 'test_missing_username_returns_400', 'test_error_message_does_not_distinguish_user_vs_password']",[],,,,['tasks/task-2/task_tests.py']
+afterquery/my-repo,my-repo.task-3,1cde102a9faf,"diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,38 @@
++from flask import Flask, request, jsonify
++
++app = Flask(__name__)
++notes = {}
++next_id = 1
++
++@app.route(""/api/notes"", methods=[""POST""])
++def create_note():
++    global next_id
++    data = request.get_json() or {}
++    if not data.get(""title""):
++        return jsonify({""error"": ""Title is required""}), 400
++    note = {""id"": next_id, ""title"": data[""title""], ""content"": data.get(""content"", """")}
++    notes[next_id] = note
++    next_id += 1
++    return jsonify(note), 201
++
++@app.route(""/api/notes"", methods=[""GET""])
++def list_notes():
++    return jsonify(list(notes.values())), 200
++
++@app.route(""/api/notes/<int:note_id>"", methods=[""GET""])
++def get_note(note_id):
++    note = notes.get(note_id)
++    if not note:
++        return jsonify({""error"": ""Note not found""}), 404
++    return jsonify(note), 200
++
++@app.route(""/api/notes/<int:note_id>"", methods=[""DELETE""])
++def delete_note(note_id):
++    if note_id not in notes:
++        return jsonify({""error"": ""Note not found""}), 404
++    del notes[note_id]
++    return jsonify({""message"": ""Note deleted""}), 200
++
++if __name__ == ""__main__"":
++    app.run(port=5003)
+",,"# Task: Implement Notes CRUD Endpoints
+
+## Background
+You are extending a Flask REST API. A module-level dict `notes` stores notes by integer ID.
+A module-level counter `next_id` starts at 1 and increments with each new note.
+
+## Requirements
+
+Implement the following four endpoints:
+
+---
+
+### 1. Create Note — `POST /api/notes`
+
+**Request body:**
+```json
+{""title"": ""My Note"", ""content"": ""Some text here""}
+```
+
+**Behavior:**
+- If `title` is missing or empty string, return **400** with `{""error"": ""Title is required""}`
+- On success, store the note with an auto-incremented integer `id`, return **201**:
+  ```json
+  {""id"": 1, ""title"": ""My Note"", ""content"": ""Some text here""}
+  ```
+- `content` is optional; default to empty string `""""` if absent.
+
+---
+
+### 2. List Notes — `GET /api/notes`
+
+**Behavior:**
+- Return **200** with a JSON array of all notes (may be empty):
+  ```json
+  [{""id"": 1, ""title"": ""My Note"", ""content"": ""Some text here""}]
+  ```
+
+---
+
+### 3. Get Note — `GET /api/notes/<int:note_id>`
+
+**Behavior:**
+- If the note does not exist, return **404** with `{""error"": ""Note not found""}`
+- Otherwise return **200** with the note object.
+
+---
+
+### 4. Delete Note — `DELETE /api/notes/<int:note_id>`
+
+**Behavior:**
+- If the note does not exist, return **404** with `{""error"": ""Note not found""}`
+- Otherwise delete it and return **200** with `{""message"": ""Note deleted""}`
+
+---
+
+### Notes
+- IDs must be positive integers assigned sequentially starting from 1.
+- Deleted note IDs must not be reused.
+",,,Python,"['test_create_note_returns_201', 'test_create_note_without_content_defaults_empty', 'test_create_note_missing_title_returns_400', 'test_list_notes_returns_200_and_array', 'test_get_existing_note_returns_200', 'test_get_nonexistent_note_returns_404', 'test_delete_note_returns_200', 'test_deleted_note_not_accessible', 'test_delete_nonexistent_note_returns_404']",[],,,,['tasks/task-3/task_tests.py']
+afterquery/my-repo,my-repo.task-4,1cde102a9faf,"diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,24 @@
++from flask import Flask, request, jsonify
++
++app = Flask(__name__)
++products = [{""id"": i, ""name"": f""Product {i}"", ""price"": float(i * 5)} for i in range(1, 26)]
++
++@app.route(""/api/products"", methods=[""GET""])
++def get_products():
++    try:
++        page = int(request.args.get(""page"", 1))
++        per_page = int(request.args.get(""per_page"", 10))
++    except ValueError:
++        return jsonify({""error"": ""Invalid pagination parameters""}), 400
++    if page < 1:
++        return jsonify({""error"": ""page must be >= 1""}), 400
++    if per_page < 1:
++        return jsonify({""error"": ""per_page must be >= 1""}), 400
++    per_page = min(per_page, 50)
++    total = len(products)
++    start = (page - 1) * per_page
++    items = products[start:start + per_page]
++    return jsonify({""page"": page, ""per_page"": per_page, ""total"": total, ""items"": items}), 200
++
++if __name__ == ""__main__"":
++    app.run(port=5004)
+",,"# Task: Add Pagination to the Products List Endpoint
+
+## Background
+The Flask API has a `GET /api/products` endpoint that currently returns all products in the
+module-level list `products` (each product is a dict with keys `id`, `name`, `price`).
+The list is pre-seeded with 25 products at startup.
+
+## Requirements
+
+Modify `GET /api/products` to support **query-parameter-based pagination**.
+
+### Query Parameters
+| Parameter | Type | Default | Description                    |
+|-----------|------|---------|--------------------------------|
+| `page`    | int  | 1       | Page number (1-indexed)        |
+| `per_page`| int  | 10      | Number of items per page (max 50) |
+
+### Response Format (HTTP 200)
+```json
+{
+  ""page"": 1,
+  ""per_page"": 10,
+  ""total"": 25,
+  ""items"": [ ... ]
+}
+```
+
+### Validation Rules
+1. If `page` is less than 1, return **400** with `{""error"": ""page must be >= 1""}`
+2. If `per_page` is less than 1, return **400** with `{""error"": ""per_page must be >= 1""}`
+3. If `per_page` exceeds 50, clamp it to 50 (do NOT return an error).
+4. If `page` is beyond the last page, return **200** with an empty `items` list.
+5. If `page` or `per_page` are not valid integers, return **400** with `{""error"": ""Invalid pagination parameters""}`
+
+### Notes
+- `total` must always reflect the total number of products regardless of pagination.
+- The order of items in each page must be consistent (preserve original list order).
+",,,Python,"['test_default_pagination_returns_10_items', 'test_total_reflects_all_products', 'test_second_page_returns_correct_items', 'test_last_partial_page', 'test_page_beyond_last_returns_empty_items', 'test_invalid_page_returns_400', 'test_negative_per_page_returns_400', 'test_per_page_clamped_to_50', 'test_non_integer_page_returns_400']",[],,,,['tasks/task-4/task_tests.py']
+afterquery/my-repo,my-repo.task-5,1cde102a9faf,"diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,32 @@
++from flask import Flask, request, jsonify
++import time
++import functools
++
++app = Flask(__name__)
++
++def rate_limit(max_calls, period_seconds):
++    calls = {}
++    def decorator(f):
++        @functools.wraps(f)
++        def wrapper(*args, **kwargs):
++            ip = request.remote_addr
++            now = time.time()
++            if ip not in calls:
++                calls[ip] = []
++            calls[ip] = [t for t in calls[ip] if now - t < period_seconds]
++            if len(calls[ip]) >= max_calls:
++                return jsonify({""error"": ""Rate limit exceeded""}), 429
++            calls[ip].append(now)
++            return f(*args, **kwargs)
++        return wrapper
++    return decorator
++
++@app.route(""/api/ping"", methods=[""GET""])
++@rate_limit(max_calls=3, period_seconds=10)
++def ping():
++    return jsonify({""message"": ""pong""}), 200
++
++@app.route(""/api/status"", methods=[""GET""])
++@rate_limit(max_calls=5, period_seconds=10)
++def status():
++    return jsonify({""message"": ""ok""}), 200
++
++if __name__ == ""__main__"":
++    app.run(port=5005)
+",,"# Task: Implement a Per-IP Rate Limiter Middleware
+
+## Background
+The Flask application has multiple endpoints. You need to add a rate-limiting decorator
+that can be applied to individual routes.
+
+## Requirements
+
+Implement a `rate_limit(max_calls, period_seconds)` decorator factory that limits how many
+times a given IP address can call the decorated endpoint within a rolling time window.
+
+### Parameters
+- `max_calls` — maximum number of allowed calls per IP within the time window
+- `period_seconds` — the length of the rolling time window in seconds
+
+### Behavior
+1. Track calls per IP using a module-level dict (no external libraries like Redis).
+2. Each IP has an independent counter and window.
+3. When an IP's call count within `period_seconds` exceeds `max_calls`, return HTTP **429**
+   with JSON: `{""error"": ""Rate limit exceeded""}`
+4. After the window expires, the counter resets and the IP can call again.
+5. The decorator must preserve the wrapped function's name and docstring (`functools.wraps`).
+
+### Example Usage
+```python
+@app.route(""/api/ping"")
+@rate_limit(max_calls=3, period_seconds=60)
+def ping():
+    return jsonify({""message"": ""pong""}), 200
+```
+
+### Apply the decorator to:
+- `GET /api/ping` — rate limit: **3 calls per 10 seconds**
+- `GET /api/status` — rate limit: **5 calls per 10 seconds**
+
+Both endpoints should return HTTP **200** with `{""message"": ""pong""}` and `{""message"": ""ok""}` respectively when not rate-limited.
+",,,Python,"['test_ping_returns_200_within_limit', 'test_status_returns_200_within_limit', 'test_ping_rate_limit_triggers_429', 'test_rate_limit_error_body', 'test_rate_limit_resets_after_window', 'test_ping_allows_exactly_max_calls']",[],,,,['tasks/task-5/task_tests.py']
+afterquery/my-repo,my-repo.task-6,1cde102a9faf,"diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,52 @@
++from flask import Flask, request, jsonify
++
++app = Flask(__name__)
++products = [
++    {""id"": 1,  ""name"": ""Pro Headphones"",  ""category"": ""electronics"", ""price"": 79.99,  ""in_stock"": True},
++    {""id"": 2,  ""name"": ""Wireless Mouse"",  ""category"": ""electronics"", ""price"": 29.99,  ""in_stock"": True},
++    {""id"": 3,  ""name"": ""Desk Lamp"",       ""category"": ""furniture"",   ""price"": 45.00,  ""in_stock"": False},
++    {""id"": 4,  ""name"": ""Notebook"",        ""category"": ""stationery"",  ""price"": 5.99,   ""in_stock"": True},
++    {""id"": 5,  ""name"": ""Pro Keyboard"",    ""category"": ""electronics"", ""price"": 120.00, ""in_stock"": True},
++    {""id"": 6,  ""name"": ""Office Chair"",    ""category"": ""furniture"",   ""price"": 250.00, ""in_stock"": True},
++    {""id"": 7,  ""name"": ""Pen Set"",         ""category"": ""stationery"",  ""price"": 8.99,   ""in_stock"": True},
++    {""id"": 8,  ""name"": ""Monitor"",         ""category"": ""electronics"", ""price"": 399.99, ""in_stock"": False},
++    {""id"": 9,  ""name"": ""Bookshelf"",       ""category"": ""furniture"",   ""price"": 89.99,  ""in_stock"": True},
++    {""id"": 10, ""name"": ""Stapler"",         ""category"": ""stationery"",  ""price"": 12.50,  ""in_stock"": True},
++    {""id"": 11, ""name"": ""Webcam Pro"",      ""category"": ""electronics"", ""price"": 65.00,  ""in_stock"": True},
++    {""id"": 12, ""name"": ""Standing Desk"",   ""category"": ""furniture"",   ""price"": 499.00, ""in_stock"": False},
++    {""id"": 13, ""name"": ""Highlighters"",    ""category"": ""stationery"",  ""price"": 4.99,   ""in_stock"": True},
++    {""id"": 14, ""name"": ""USB Hub"",         ""category"": ""electronics"", ""price"": 35.00,  ""in_stock"": True},
++    {""id"": 15, ""name"": ""Filing Cabinet"",  ""category"": ""furniture"",   ""price"": 175.00, ""in_stock"": True},
++    {""id"": 16, ""name"": ""Sticky Notes"",    ""category"": ""stationery"",  ""price"": 3.49,   ""in_stock"": True},
++    {""id"": 17, ""name"": ""Laptop Stand"",    ""category"": ""electronics"", ""price"": 55.00,  ""in_stock"": True},
++    {""id"": 18, ""name"": ""Bookends"",        ""category"": ""furniture"",   ""price"": 22.00,  ""in_stock"": False},
++    {""id"": 19, ""name"": ""Whiteboard"",      ""category"": ""stationery"",  ""price"": 39.99,  ""in_stock"": True},
++    {""id"": 20, ""name"": ""Pro Webcam"",      ""category"": ""electronics"", ""price"": 95.00,  ""in_stock"": True},
++]
++
++@app.route(""/api/products"", methods=[""GET""])
++def get_products():
++    q = request.args.get(""q"")
++    category = request.args.get(""category"")
++    min_price = request.args.get(""min_price"")
++    max_price = request.args.get(""max_price"")
++    in_stock = request.args.get(""in_stock"")
++    if in_stock is not None:
++        if in_stock.lower() not in (""true"", ""false""):
++            return jsonify({""error"": ""Invalid value for in_stock""}), 400
++        in_stock = in_stock.lower() == ""true""
++    if min_price is not None:
++        try:
++            min_price = float(min_price)
++        except ValueError:
++            return jsonify({""error"": ""Invalid price filter""}), 400
++    if max_price is not None:
++        try:
++            max_price = float(max_price)
++        except ValueError:
++            return jsonify({""error"": ""Invalid price filter""}), 400
++    if min_price is not None and max_price is not None and min_price > max_price:
++        return jsonify({""error"": ""min_price cannot exceed max_price""}), 400
++    result = list(products)
++    if q:
++        result = [p for p in result if q.lower() in p[""name""].lower()]
++    if category:
++        result = [p for p in result if p[""category""].lower() == category.lower()]
++    if min_price is not None:
++        result = [p for p in result if p[""price""] >= min_price]
++    if max_price is not None:
++        result = [p for p in result if p[""price""] <= max_price]
++    if in_stock is not None:
++        result = [p for p in result if p[""in_stock""] == in_stock]
++    return jsonify(result), 200
++
++if __name__ == ""__main__"":
++    app.run(port=5006)
+",,"# Task: Implement Product Search and Filter Endpoint
+
+## Background
+The API has a `GET /api/products` route that returns all products. Each product has the fields:
+`id` (int), `name` (str), `category` (str), `price` (float), `in_stock` (bool).
+
+The product list is pre-seeded at startup with at least 20 products spanning multiple categories.
+
+## Requirements
+
+Add query-parameter-based **search and filtering** to `GET /api/products`.
+
+### Query Parameters
+
+| Parameter   | Type   | Description                                              |
+|-------------|--------|----------------------------------------------------------|
+| `q`         | str    | Case-insensitive substring search on `name`              |
+| `category`  | str    | Exact match on `category` (case-insensitive)             |
+| `min_price` | float  | Include only products with `price >= min_price`          |
+| `max_price` | float  | Include only products with `price <= max_price`          |
+| `in_stock`  | bool   | `true` = only in-stock; `false` = only out-of-stock      |
+
+### Behavior
+1. All parameters are optional; omitting a parameter means no filtering on that field.
+2. Multiple filters combine with AND logic (all conditions must match).
+3. `in_stock` accepts the strings `""true""` and `""false""` (case-insensitive).
+   If any other value is provided, return **400** with `{""error"": ""Invalid value for in_stock""}`.
+4. If `min_price` or `max_price` cannot be parsed as floats, return **400** with
+   `{""error"": ""Invalid price filter""}`.
+5. If `min_price > max_price` (both provided), return **400** with
+   `{""error"": ""min_price cannot exceed max_price""}`.
+6. Return **200** with a JSON array of matching products (may be empty).
+
+### Notes
+- Do not paginate results in this task.
+- Preserve the original product list; filtering must not mutate it.
+",,,Python,"['test_no_filters_returns_all_products', 'test_search_by_name_substring_case_insensitive', 'test_filter_by_category', 'test_filter_by_min_price', 'test_filter_by_max_price', 'test_combined_filters', 'test_invalid_in_stock_value_returns_400', 'test_invalid_price_filter_returns_400', 'test_min_price_exceeds_max_price_returns_400', 'test_no_matches_returns_empty_list']",[],,,,['tasks/task-6/task_tests.py']
+afterquery/my-repo,my-repo.task-7,1cde102a9faf,"diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,28 @@
++from flask import Flask, request, jsonify
++import hmac, hashlib, json
++
++app = Flask(__name__)
++WEBHOOK_SECRET = ""supersecretkey""
++received_events = []
++
++@app.route(""/api/webhook"", methods=[""POST""])
++def webhook():
++    sig = request.headers.get(""X-Signature"")
++    event_type = request.headers.get(""X-Event-Type"")
++    if not sig:
++        return jsonify({""error"": ""Missing signature""}), 400
++    if not event_type:
++        return jsonify({""error"": ""Missing event type""}), 400
++    body = request.get_data()
++    expected = hmac.new(WEBHOOK_SECRET.encode(), body, hashlib.sha256).hexdigest()
++    if not hmac.compare_digest(expected, sig):
++        return jsonify({""error"": ""Invalid signature""}), 401
++    try:
++        payload = json.loads(body)
++    except json.JSONDecodeError:
++        return jsonify({""error"": ""Invalid JSON body""}), 400
++    received_events.append({""event_type"": event_type, ""payload"": payload})
++    return jsonify({""message"": ""Webhook received"", ""event_type"": event_type}), 200
++
++if __name__ == ""__main__"":
++    app.run(port=5007)
+",,"# Task: Implement a Webhook Receiver with HMAC Signature Verification
+
+## Background
+Third-party services send event notifications to your API via HTTP POST.
+To prevent spoofed requests, each webhook is signed with an HMAC-SHA256 signature.
+
+## Requirements
+
+Implement `POST /api/webhook` that receives and verifies signed webhook payloads.
+
+### Request Format
+- **Body**: raw JSON bytes
+- **Headers**:
+  - `X-Signature`: hex-encoded HMAC-SHA256 of the raw request body, using a shared secret
+  - `X-Event-Type`: a string identifying the event (e.g. `""order.created""`)
+
+### Shared Secret
+Store the secret in a module-level constant: `WEBHOOK_SECRET = ""supersecretkey""`
+
+### Behavior
+1. If `X-Signature` header is missing, return **400** with `{""error"": ""Missing signature""}`
+2. If `X-Event-Type` header is missing, return **400** with `{""error"": ""Missing event type""}`
+3. Compute HMAC-SHA256 of the raw request body using `WEBHOOK_SECRET`.
+   - If the computed signature does not match `X-Signature`, return **401**
+     with `{""error"": ""Invalid signature""}`
+   - Use **constant-time comparison** (`hmac.compare_digest`) to prevent timing attacks.
+4. If the body is not valid JSON, return **400** with `{""error"": ""Invalid JSON body""}`
+5. On success, append the event to a module-level list `received_events` as:
+   ```python
+   {""event_type"": <X-Event-Type value>, ""payload"": <parsed JSON body>}
+   ```
+   Return **200** with `{""message"": ""Webhook received"", ""event_type"": <event type>}`
+
+### Notes
+- Process headers before attempting to parse JSON.
+- Signature verification must happen before JSON parsing.
+",,,Python,"['test_valid_webhook_returns_200', 'test_missing_signature_returns_400', 'test_missing_event_type_returns_400', 'test_invalid_signature_returns_401', 'test_invalid_json_body_returns_400', 'test_event_stored_after_successful_webhook', 'test_tampered_body_fails_verification']",[],,,,['tasks/task-7/task_tests.py']
+afterquery/my-repo,my-repo.task-8,1cde102a9faf,"diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,26 @@
++from flask import Flask, request, jsonify
++
++app = Flask(__name__)
++profiles = {
++    1: {""id"": 1, ""display_name"": ""Alice"", ""bio"": ""Hello"", ""website"": ""https://alice.com"", ""is_public"": True},
++    2: {""id"": 2, ""display_name"": ""Bob"",   ""bio"": ""Hi"",    ""website"": ""https://bob.com"",   ""is_public"": False},
++    3: {""id"": 3, ""display_name"": ""Carol"", ""bio"": ""Hey"",   ""website"": ""https://carol.com"", ""is_public"": True},
++}
++
++@app.route(""/api/profiles/<int:user_id>"", methods=[""PATCH""])
++def update_profile(user_id):
++    if user_id not in profiles:
++        return jsonify({""error"": ""Profile not found""}), 404
++    data = request.get_json() or {}
++    if ""id"" in data:
++        return jsonify({""error"": ""Cannot update id field""}), 400
++    if ""bio"" in data and len(data[""bio""]) > 300:
++        return jsonify({""error"": ""Bio exceeds 300 characters""}), 400
++    if ""website"" in data and not data[""website""].startswith(""https://""):
++        return jsonify({""error"": ""Website must start with https://""}), 400
++    if ""is_public"" in data and not isinstance(data[""is_public""], bool):
++        return jsonify({""error"": ""is_public must be a boolean""}), 400
++    profiles[user_id].update(data)
++    return jsonify(profiles[user_id]), 200
++
++if __name__ == ""__main__"":
++    app.run(port=5008)
+",,"# Task: Implement PATCH Endpoint for Partial User Profile Updates
+
+## Background
+The application stores user profiles in a module-level dict `profiles` keyed by integer user ID.
+Each profile has the following fields:
+- `id` (int) — immutable
+- `display_name` (str)
+- `bio` (str, max 300 chars)
+- `website` (str, must start with `https://` if provided)
+- `is_public` (bool)
+
+Profiles are pre-seeded at startup with at least 3 sample profiles.
+
+## Requirements
+
+Implement `PATCH /api/profiles/<int:user_id>` for **partial** profile updates.
+
+### Behavior
+1. If `user_id` does not exist, return **404** with `{""error"": ""Profile not found""}`
+2. Only update fields that are **present** in the request JSON body.
+   - Fields not in the body must remain unchanged.
+3. The `id` field must never be updated. If the body contains `id`, return **400**
+   with `{""error"": ""Cannot update id field""}`
+4. Validate `bio`: if longer than 300 characters, return **400**
+   with `{""error"": ""Bio exceeds 300 characters""}`
+5. Validate `website`: if provided and not starting with `https://`, return **400**
+   with `{""error"": ""Website must start with https://""}`
+6. Validate `is_public`: must be a boolean. If a non-boolean type is given (e.g., string `""true""`),
+   return **400** with `{""error"": ""is_public must be a boolean""}`
+7. On success, return **200** with the full updated profile object.
+
+### Notes
+- Validations must run **before** mutating the stored profile.
+- An empty body `{}` is valid and returns the profile unchanged.
+",,,Python,"['test_patch_display_name_returns_200', 'test_patch_preserves_unchanged_fields', 'test_nonexistent_profile_returns_404', 'test_updating_id_returns_400', 'test_bio_too_long_returns_400', 'test_invalid_website_scheme_returns_400', 'test_valid_website_accepted', 'test_is_public_string_returns_400', 'test_empty_body_returns_profile_unchanged']",[],,,,['tasks/task-8/task_tests.py']
+afterquery/my-repo,my-repo.task-9,1cde102a9faf,"diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,32 @@
++from flask import Flask, request, jsonify, g
++import functools
++
++app = Flask(__name__)
++API_KEYS = {
++    ""key-alpha-001"": {""user"": ""alice"", ""role"": ""admin""},
++    ""key-beta-002"":  {""user"": ""bob"",   ""role"": ""viewer""},
++    ""key-gamma-003"": {""user"": ""carol"", ""role"": ""editor""},
++}
++
++def require_api_key(f):
++    @functools.wraps(f)
++    def wrapper(*args, **kwargs):
++        auth = request.headers.get(""Authorization"")
++        if not auth:
++            return jsonify({""error"": ""Authorization header required""}), 401
++        if not auth.startswith(""Bearer ""):
++            return jsonify({""error"": ""Invalid authorization format""}), 401
++        key = auth[7:]
++        if not key or key not in API_KEYS:
++            return jsonify({""error"": ""Invalid API key""}), 403
++        g.current_user = API_KEYS[key]
++        return f(*args, **kwargs)
++    return wrapper
++
++@app.route(""/api/admin/stats"", methods=[""GET""])
++@require_api_key
++def stats():
++    return jsonify({""stats"": ""some data"", ""user"": g.current_user[""user""]}), 200
++
++@app.route(""/api/me"", methods=[""GET""])
++@require_api_key
++def me():
++    return jsonify({""user"": g.current_user[""user""], ""role"": g.current_user[""role""]}), 200
++
++if __name__ == ""__main__"":
++    app.run(port=5009)
+",,"# Task: Implement API Key Authentication Middleware
+
+## Background
+The Flask API needs to protect certain routes using API key authentication.
+API keys are stored in a module-level dict:
+
+```python
+API_KEYS = {
+    ""key-alpha-001"": {""user"": ""alice"", ""role"": ""admin""},
+    ""key-beta-002"":  {""user"": ""bob"",   ""role"": ""viewer""},
+    ""key-gamma-003"": {""user"": ""carol"", ""role"": ""editor""},
+}
+```
+
+## Requirements
+
+Implement a `require_api_key` decorator that protects routes.
+
+### How API Keys Are Passed
+Clients send the key in the `Authorization` header as:
+```
+Authorization: Bearer <api-key>
+```
+
+### Behavior
+1. If the `Authorization` header is absent, return **401** with
+   `{""error"": ""Authorization header required""}`
+2. If the header is present but does not start with `""Bearer ""` (note the space),
+   return **401** with `{""error"": ""Invalid authorization format""}`
+3. Extract the key after `""Bearer ""`. If the key is not in `API_KEYS`, return **403**
+   with `{""error"": ""Invalid API key""}`
+4. If the key is valid, inject the key metadata into the request context so the route
+   can access it via `g.current_user` (a dict with `user` and `role`).
+5. Use `functools.wraps` to preserve the wrapped function's name.
+
+### Apply the decorator to:
+- `GET /api/admin/stats` — protected; returns `{""stats"": ""some data"", ""user"": g.current_user[""user""]}`
+- `GET /api/me` — protected; returns `{""user"": g.current_user[""user""], ""role"": g.current_user[""role""]}`
+
+### Notes
+- Unauthenticated access to protected routes must always return 401 or 403, never 200.
+- The decorator must work for any route it is applied to.
+",,,Python,"['test_valid_key_accesses_stats', 'test_valid_key_injects_user_into_context', 'test_no_auth_header_returns_401', 'test_wrong_auth_format_returns_401', 'test_invalid_api_key_returns_403', 'test_me_endpoint_also_protected', 'test_admin_user_has_admin_role', 'test_empty_bearer_token_returns_403_or_401']",[],,,,['tasks/task-9/task_tests.py']

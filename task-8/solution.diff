@@ -1,0 +1,32 @@
+diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,26 @@
++from flask import Flask, request, jsonify
++
++app = Flask(__name__)
++profiles = {
++    1: {"id": 1, "display_name": "Alice", "bio": "Hello", "website": "https://alice.com", "is_public": True},
++    2: {"id": 2, "display_name": "Bob",   "bio": "Hi",    "website": "https://bob.com",   "is_public": False},
++    3: {"id": 3, "display_name": "Carol", "bio": "Hey",   "website": "https://carol.com", "is_public": True},
++}
++
++@app.route("/api/profiles/<int:user_id>", methods=["PATCH"])
++def update_profile(user_id):
++    if user_id not in profiles:
++        return jsonify({"error": "Profile not found"}), 404
++    data = request.get_json() or {}
++    if "id" in data:
++        return jsonify({"error": "Cannot update id field"}), 400
++    if "bio" in data and len(data["bio"]) > 300:
++        return jsonify({"error": "Bio exceeds 300 characters"}), 400
++    if "website" in data and not data["website"].startswith("https://"):
++        return jsonify({"error": "Website must start with https://"}), 400
++    if "is_public" in data and not isinstance(data["is_public"], bool):
++        return jsonify({"error": "is_public must be a boolean"}), 400
++    profiles[user_id].update(data)
++    return jsonify(profiles[user_id]), 200
++
++if __name__ == "__main__":
++    app.run(port=5008)

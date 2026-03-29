@@ -1,0 +1,4 @@
+Instance ID: my-repo.task-6
+Test Files: tasks/task-6/task_tests.py
+FAIL_TO_PASS: ['test_no_filters_returns_all_products', 'test_search_by_name_substring_case_insensitive', 'test_filter_by_category', 'test_filter_by_min_price', 'test_filter_by_max_price', 'test_combined_filters', 'test_invalid_in_stock_value_returns_400', 'test_invalid_price_filter_returns_400', 'test_min_price_exceeds_max_price_returns_400', 'test_no_matches_returns_empty_list']
+PASS_TO_PASS: []

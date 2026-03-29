@@ -1,0 +1,42 @@
+diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,32 @@
++from flask import Flask, request, jsonify, g
++import functools
++
++app = Flask(__name__)
++API_KEYS = {
++    "key-alpha-001": {"user": "alice", "role": "admin"},
++    "key-beta-002":  {"user": "bob",   "role": "viewer"},
++    "key-gamma-003": {"user": "carol", "role": "editor"},
++}
++
++def require_api_key(f):
++    @functools.wraps(f)
++    def wrapper(*args, **kwargs):
++        auth = request.headers.get("Authorization")
++        if not auth:
++            return jsonify({"error": "Authorization header required"}), 401
++        if not auth.startswith("Bearer "):
++            return jsonify({"error": "Invalid authorization format"}), 401
++        key = auth[7:]
++        if not key or key not in API_KEYS:
++            return jsonify({"error": "Invalid API key"}), 403
++        g.current_user = API_KEYS[key]
++        return f(*args, **kwargs)
++    return wrapper
++
++@app.route("/api/admin/stats", methods=["GET"])
++@require_api_key
++def stats():
++    return jsonify({"stats": "some data", "user": g.current_user["user"]}), 200
++
++@app.route("/api/me", methods=["GET"])
++@require_api_key
++def me():
++    return jsonify({"user": g.current_user["user"], "role": g.current_user["role"]}), 200
++
++if __name__ == "__main__":
++    app.run(port=5009)

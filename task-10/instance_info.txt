@@ -1,0 +1,4 @@
+Instance ID: my-repo.task-10
+Test Files: tasks/task-10/task_tests.py
+FAIL_TO_PASS: ['test_valid_bulk_import_returns_207', 'test_missing_items_key_returns_400', 'test_empty_items_list_returns_400', 'test_too_many_items_returns_400', 'test_invalid_sku_is_reported_in_results', 'test_negative_quantity_is_rejected', 'test_zero_price_is_rejected', 'test_existing_sku_is_overwritten', 'test_all_invalid_items_gives_zero_imported', 'test_results_list_length_matches_input']
+PASS_TO_PASS: []

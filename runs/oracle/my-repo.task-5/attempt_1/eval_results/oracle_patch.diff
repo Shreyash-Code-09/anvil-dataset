@@ -1,0 +1,40 @@
+diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,32 @@
++from flask import Flask, request, jsonify
++import time
++import functools
++
++app = Flask(__name__)
++
++def rate_limit(max_calls, period_seconds):
++    calls = {}
++    def decorator(f):
++        @functools.wraps(f)
++        def wrapper(*args, **kwargs):
++            ip = request.remote_addr
++            now = time.time()
++            if ip not in calls:
++                calls[ip] = []
++            calls[ip] = [t for t in calls[ip] if now - t < period_seconds]
++            if len(calls[ip]) >= max_calls:
++                return jsonify({"error": "Rate limit exceeded"}), 429
++            calls[ip].append(now)
++            return f(*args, **kwargs)
++        return wrapper
++    return decorator
++
++@app.route("/api/ping", methods=["GET"])
++@rate_limit(max_calls=3, period_seconds=10)
++def ping():
++    return jsonify({"message": "pong"}), 200
++
++@app.route("/api/status", methods=["GET"])
++@rate_limit(max_calls=5, period_seconds=10)
++def status():
++    return jsonify({"message": "ok"}), 200
++
++if __name__ == "__main__":
++    app.run(port=5005)

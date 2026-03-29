@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /app
+plugins: timeout-2.4.0
+collecting ... collected 7 items
+
+tasks/task-5/task_tests.py::test_ping_returns_200_within_limit PASSED    [ 14%]
+tasks/task-5/task_tests.py::test_status_returns_200_within_limit PASSED  [ 28%]
+tasks/task-5/task_tests.py::test_ping_rate_limit_triggers_429 PASSED     [ 42%]
+tasks/task-5/task_tests.py::test_rate_limit_error_body PASSED            [ 57%]
+tasks/task-5/task_tests.py::test_different_endpoints_have_independent_limits PASSED [ 71%]
+tasks/task-5/task_tests.py::test_rate_limit_resets_after_window PASSED   [ 85%]
+tasks/task-5/task_tests.py::test_ping_allows_exactly_max_calls PASSED    [100%]
+
+============================== 7 passed in 23.82s ==============================

@@ -1,0 +1,16 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /app
+plugins: timeout-2.4.0
+collecting ... collected 7 items
+
+tasks/task-7/task_tests.py::test_valid_webhook_returns_200 PASSED        [ 14%]
+tasks/task-7/task_tests.py::test_missing_signature_returns_400 PASSED    [ 28%]
+tasks/task-7/task_tests.py::test_missing_event_type_returns_400 PASSED   [ 42%]
+tasks/task-7/task_tests.py::test_invalid_signature_returns_401 PASSED    [ 57%]
+tasks/task-7/task_tests.py::test_invalid_json_body_returns_400 PASSED    [ 71%]
+tasks/task-7/task_tests.py::test_event_stored_after_successful_webhook PASSED [ 85%]
+tasks/task-7/task_tests.py::test_tampered_body_fails_verification PASSED [100%]
+
+============================== 7 passed in 1.79s ===============================

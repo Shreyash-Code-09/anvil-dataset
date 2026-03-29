@@ -1,0 +1,38 @@
+diff --git a/app.py b/app.py
+new file mode 100644
+--- /dev/null
++++ b/app.py
+@@ -0,0 +1,32 @@
++from flask import Flask, request, jsonify
++import secrets
++
++app = Flask(__name__)
++users = {}
++
++@app.route("/api/register", methods=["POST"])
++def register():
++    data = request.get_json() or {}
++    if not all(k in data for k in ("username", "email", "password")):
++        return jsonify({"error": "Missing required fields"}), 400
++    if data["email"].count("@") != 1:
++        return jsonify({"error": "Invalid email format"}), 400
++    if len(data["password"]) < 8:
++        return jsonify({"error": "Password too short"}), 400
++    if data["username"] in users:
++        return jsonify({"error": "Username already exists"}), 409
++    users[data["username"]] = {"email": data["email"], "password": data["password"]}
++    return jsonify({"message": "User registered", "username": data["username"]}), 201
++
++@app.route("/api/login", methods=["POST"])
++def login():
++    data = request.get_json() or {}
++    if not all(k in data for k in ("username", "password")):
++        return jsonify({"error": "Missing credentials"}), 400
++    user = users.get(data["username"])
++    if not user or user["password"] != data["password"]:
++        return jsonify({"error": "Invalid credentials"}), 401
++    token = secrets.token_hex(16)
++    return jsonify({"message": "Login successful", "token": token}), 200
++
++if __name__ == "__main__":
++    app.run(port=5002)

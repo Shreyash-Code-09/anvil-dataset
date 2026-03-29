@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.13, pytest-9.0.2, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: /app
+plugins: timeout-2.4.0
+collecting ... collected 8 items
+
+tasks/task-9/task_tests.py::test_valid_key_accesses_stats PASSED         [ 12%]
+tasks/task-9/task_tests.py::test_valid_key_injects_user_into_context PASSED [ 25%]
+tasks/task-9/task_tests.py::test_no_auth_header_returns_401 PASSED       [ 37%]
+tasks/task-9/task_tests.py::test_wrong_auth_format_returns_401 PASSED    [ 50%]
+tasks/task-9/task_tests.py::test_invalid_api_key_returns_403 PASSED      [ 62%]
+tasks/task-9/task_tests.py::test_me_endpoint_also_protected PASSED       [ 75%]
+tasks/task-9/task_tests.py::test_admin_user_has_admin_role PASSED        [ 87%]
+tasks/task-9/task_tests.py::test_empty_bearer_token_returns_403_or_401 PASSED [100%]
+
+============================== 8 passed in 2.08s ===============================

@@ -1,0 +1,4 @@
+Instance ID: my-repo.task-4
+Test Files: tasks/task-4/task_tests.py
+FAIL_TO_PASS: ['test_default_pagination_returns_10_items', 'test_total_reflects_all_products', 'test_second_page_returns_correct_items', 'test_last_partial_page', 'test_page_beyond_last_returns_empty_items', 'test_invalid_page_returns_400', 'test_negative_per_page_returns_400', 'test_per_page_clamped_to_50', 'test_non_integer_page_returns_400']
+PASS_TO_PASS: []

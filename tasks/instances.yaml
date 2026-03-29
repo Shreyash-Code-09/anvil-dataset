@@ -1,0 +1,263 @@
+- instance_id: my-repo.task-1
+  repo_name: my-repo
+  base_commit: 1cde102a9faf
+  image_name: shreyashcodes/anvil-images:my-repo.task-1
+  problem_statement: "# Task: Implement User Registration Endpoint\n\n## Background\n\
+    You are working on a Flask-based REST API for a task management application.\n\
+    A skeleton `app.py` exists with the Flask app initialized and a basic health check
+    route.\n\n## Requirements\n\nImplement a `POST /api/register` endpoint that allows
+    new users to register.\n\n### Request Body (JSON)\n```json\n{\n  \"username\"\
+    : \"alice\",\n  \"email\": \"alice@example.com\",\n  \"password\": \"secret123\"\
+    \n}\n```\n\n### Behavior\n1. Validate that `username`, `email`, and `password`
+    are all present in the request body.\n   - If any field is missing, return HTTP
+    **400** with JSON: `{\"error\": \"Missing required fields\"}`\n2. Validate that
+    `email` contains exactly one `@` character.\n   - If invalid, return HTTP **400**
+    with JSON: `{\"error\": \"Invalid email format\"}`\n3. Validate that `password`
+    is at least 8 characters long.\n   - If too short, return HTTP **400** with JSON:
+    `{\"error\": \"Password too short\"}`\n4. Check whether the `username` already
+    exists in the in-memory user store (a module-level dict called `users`).\n   -
+    If taken, return HTTP **409** with JSON: `{\"error\": \"Username already exists\"\
+    }`\n5. On success, store the user and return HTTP **201** with JSON:\n   ```json\n\
+    \   {\"message\": \"User registered\", \"username\": \"alice\"}\n   ```\n\n###
+    Notes\n- Store users in a module-level dict: `users = {}`\n- Passwords should
+    be stored as-is (no hashing required for this task)\n- The endpoint must be idempotent
+    within a single server run (same username always conflicts)\n"
+  before_repo_set_cmd: ''
+- instance_id: my-repo.task-10
+  repo_name: my-repo
+  base_commit: 1cde102a9faf
+  image_name: shreyashcodes/anvil-images:my-repo.task-10
+  problem_statement: "# Task: Implement Bulk Item Import Endpoint\n\n## Background\n\
+    The Flask API manages an inventory system. Items are stored in a module-level
+    dict `inventory`\nkeyed by item `sku` (string). Each item has:\n- `sku` (str)
+    — unique identifier, 3–20 alphanumeric characters\n- `name` (str) — non-empty\n\
+    - `quantity` (int) — must be >= 0\n- `price` (float) — must be > 0\n\n## Requirements\n\
+    \nImplement `POST /api/inventory/bulk` that imports multiple items in one request.\n\
+    \n### Request Body (JSON)\n```json\n{\n  \"items\": [\n    {\"sku\": \"ABC123\"\
+    , \"name\": \"Widget\", \"quantity\": 10, \"price\": 4.99},\n    {\"sku\": \"\
+    DEF456\", \"name\": \"Gadget\", \"quantity\": 0,  \"price\": 12.50}\n  ]\n}\n\
+    ```\n\n### Behavior\n1. If the top-level `items` key is missing or not a list,
+    return **400**\n   with `{\"error\": \"items must be a list\"}`\n2. If `items`
+    is an empty list, return **400** with `{\"error\": \"items list is empty\"}`\n\
+    3. If `items` contains more than **100** entries, return **400**\n   with `{\"\
+    error\": \"Too many items (max 100)\"}`\n4. Validate each item independently.
+    For each item, check:\n   - `sku` is present and matches `^[A-Za-z0-9]{3,20}$`
+    — if invalid:\n     `{\"sku\": <value or null>, \"error\": \"Invalid SKU\"}`\n\
+    \   - `name` is a non-empty string — if invalid:\n     `{\"sku\": <sku>, \"\
+    error\": \"Invalid name\"}`\n   - `quantity` is an integer >= 0 — if invalid:\n\
+    \     `{\"sku\": <sku>, \"error\": \"Invalid quantity\"}`\n   - `price` is a number
+    > 0 — if invalid:\n     `{\"sku\": <sku>, \"error\": \"Invalid price\"}`\n5.
+    Process all items. Items that pass validation are upserted into `inventory`\n\
+    \   (insert if new SKU, overwrite if existing).\n6. Return **207 Multi-Status**
+    with:\n```json\n{\n  \"imported\": 2,\n  \"failed\": 1,\n  \"results\": [\n  \
+    \  {\"sku\": \"ABC123\", \"status\": \"ok\"},\n    {\"sku\": \"DEF456\", \"status\"\
+    : \"ok\"},\n    {\"sku\": null,     \"status\": \"error\", \"error\": \"Invalid
+    SKU\"}\n  ]\n}\n```\n\n### Notes\n- Do NOT short-circuit on the first error —
+    process all items in the list.\n- If a SKU already exists in inventory, overwrite
+    it with the new values.\n- The `imported` count reflects only successfully processed
+    items.\n"
+  before_repo_set_cmd: ''
+- instance_id: my-repo.task-2
+  repo_name: my-repo
+  base_commit: 1cde102a9faf
+  image_name: shreyashcodes/anvil-images:my-repo.task-2
+  problem_statement: "# Task: Implement User Login Endpoint\n\n## Background\nThe
+    application already has a `POST /api/register` endpoint and a module-level `users`
+    dict\nthat stores registered users keyed by username with their email and password.\n\
+    \n## Requirements\n\nImplement a `POST /api/login` endpoint.\n\n### Request Body
+    (JSON)\n```json\n{\n  \"username\": \"alice\",\n  \"password\": \"secret123\"\n\
+    }\n```\n\n### Behavior\n1. If `username` or `password` is missing from the request
+    body, return HTTP **400**\n   with JSON: `{\"error\": \"Missing credentials\"\
+    }`\n2. If the `username` does not exist in the `users` dict, return HTTP **401**\n\
+    \   with JSON: `{\"error\": \"Invalid credentials\"}`\n3. If the password does
+    not match the stored password, return HTTP **401**\n   with JSON: `{\"error\"\
+    : \"Invalid credentials\"}`\n   - **Do not distinguish** between \"user not found\"\
+    \ and \"wrong password\" in the response.\n4. On successful login, return HTTP
+    **200** with JSON:\n   ```json\n   {\"message\": \"Login successful\", \"token\"\
+    : \"<generated_token>\"}\n   ```\n   - The token must be a non-empty string (any
+    format is acceptable).\n   - Each successful login may return the same or a different
+    token.\n\n### Notes\n- The endpoint must work with users registered via `POST
+    /api/register` in the same server run.\n- Do not implement session management;
+    just return a token string.\n"
+  before_repo_set_cmd: ''
+- instance_id: my-repo.task-3
+  repo_name: my-repo
+  base_commit: 1cde102a9faf
+  image_name: shreyashcodes/anvil-images:my-repo.task-3
+  problem_statement: "# Task: Implement Notes CRUD Endpoints\n\n## Background\nYou
+    are extending a Flask REST API. A module-level dict `notes` stores notes by integer
+    ID.\nA module-level counter `next_id` starts at 1 and increments with each new
+    note.\n\n## Requirements\n\nImplement the following four endpoints:\n\n---\n\n\
+    ### 1. Create Note — `POST /api/notes`\n\n**Request body:**\n```json\n{\"title\"\
+    : \"My Note\", \"content\": \"Some text here\"}\n```\n\n**Behavior:**\n- If `title`
+    is missing or empty string, return **400** with `{\"error\": \"Title is required\"\
+    }`\n- On success, store the note with an auto-incremented integer `id`, return
+    **201**:\n  ```json\n  {\"id\": 1, \"title\": \"My Note\", \"content\": \"Some
+    text here\"}\n  ```\n- `content` is optional; default to empty string `\"\"` if
+    absent.\n\n---\n\n### 2. List Notes — `GET /api/notes`\n\n**Behavior:**\n- Return
+    **200** with a JSON array of all notes (may be empty):\n  ```json\n  [{\"id\"\
+    : 1, \"title\": \"My Note\", \"content\": \"Some text here\"}]\n  ```\n\n---\n\
+    \n### 3. Get Note — `GET /api/notes/<int:note_id>`\n\n**Behavior:**\n- If the
+    note does not exist, return **404** with `{\"error\": \"Note not found\"}`\n-
+    Otherwise return **200** with the note object.\n\n---\n\n### 4. Delete Note —
+    `DELETE /api/notes/<int:note_id>`\n\n**Behavior:**\n- If the note does not exist,
+    return **404** with `{\"error\": \"Note not found\"}`\n- Otherwise delete it and
+    return **200** with `{\"message\": \"Note deleted\"}`\n\n---\n\n### Notes\n- IDs
+    must be positive integers assigned sequentially starting from 1.\n- Deleted note
+    IDs must not be reused.\n"
+  before_repo_set_cmd: ''
+- instance_id: my-repo.task-4
+  repo_name: my-repo
+  base_commit: 1cde102a9faf
+  image_name: shreyashcodes/anvil-images:my-repo.task-4
+  problem_statement: "# Task: Add Pagination to the Products List Endpoint\n\n## Background\n\
+    The Flask API has a `GET /api/products` endpoint that currently returns all products
+    in the\nmodule-level list `products` (each product is a dict with keys `id`, `name`,
+    `price`).\nThe list is pre-seeded with 25 products at startup.\n\n## Requirements\n\
+    \nModify `GET /api/products` to support **query-parameter-based pagination**.\n\
+    \n### Query Parameters\n| Parameter | Type | Default | Description           \
+    \         |\n|-----------|------|---------|--------------------------------|\n\
+    | `page`    | int  | 1       | Page number (1-indexed)        |\n| `per_page`|
+    int  | 10      | Number of items per page (max 50) |\n\n### Response Format (HTTP
+    200)\n```json\n{\n  \"page\": 1,\n  \"per_page\": 10,\n  \"total\": 25,\n  \"\
+    items\": [ ... ]\n}\n```\n\n### Validation Rules\n1. If `page` is less than 1,
+    return **400** with `{\"error\": \"page must be >= 1\"}`\n2. If `per_page` is
+    less than 1, return **400** with `{\"error\": \"per_page must be >= 1\"}`\n3.
+    If `per_page` exceeds 50, clamp it to 50 (do NOT return an error).\n4. If `page`
+    is beyond the last page, return **200** with an empty `items` list.\n5. If `page`
+    or `per_page` are not valid integers, return **400** with `{\"error\": \"Invalid
+    pagination parameters\"}`\n\n### Notes\n- `total` must always reflect the total
+    number of products regardless of pagination.\n- The order of items in each page
+    must be consistent (preserve original list order).\n"
+  before_repo_set_cmd: ''
+- instance_id: my-repo.task-5
+  repo_name: my-repo
+  base_commit: 1cde102a9faf
+  image_name: shreyashcodes/anvil-images:my-repo.task-5
+  problem_statement: "# Task: Implement a Per-IP Rate Limiter Middleware\n\n## Background\n\
+    The Flask application has multiple endpoints. You need to add a rate-limiting
+    decorator\nthat can be applied to individual routes.\n\n## Requirements\n\nImplement
+    a `rate_limit(max_calls, period_seconds)` decorator factory that limits how many\n\
+    times a given IP address can call the decorated endpoint within a rolling time
+    window.\n\n### Parameters\n- `max_calls` — maximum number of allowed calls per
+    IP within the time window\n- `period_seconds` — the length of the rolling time
+    window in seconds\n\n### Behavior\n1. Track calls per IP using a module-level
+    dict (no external libraries like Redis).\n2. Each IP has an independent counter
+    and window.\n3. When an IP's call count within `period_seconds` exceeds `max_calls`,
+    return HTTP **429**\n   with JSON: `{\"error\": \"Rate limit exceeded\"}`\n4.
+    After the window expires, the counter resets and the IP can call again.\n5. The
+    decorator must preserve the wrapped function's name and docstring (`functools.wraps`).\n\
+    \n### Example Usage\n```python\n@app.route(\"/api/ping\")\n@rate_limit(max_calls=3,
+    period_seconds=60)\ndef ping():\n    return jsonify({\"message\": \"pong\"}),
+    200\n```\n\n### Apply the decorator to:\n- `GET /api/ping` — rate limit: **3
+    calls per 10 seconds**\n- `GET /api/status` — rate limit: **5 calls per 10 seconds**\n\
+    \nBoth endpoints should return HTTP **200** with `{\"message\": \"pong\"}` and
+    `{\"message\": \"ok\"}` respectively when not rate-limited.\n"
+  before_repo_set_cmd: ''
+- instance_id: my-repo.task-6
+  repo_name: my-repo
+  base_commit: 1cde102a9faf
+  image_name: shreyashcodes/anvil-images:my-repo.task-6
+  problem_statement: "# Task: Implement Product Search and Filter Endpoint\n\n## Background\n\
+    The API has a `GET /api/products` route that returns all products. Each product
+    has the fields:\n`id` (int), `name` (str), `category` (str), `price` (float),
+    `in_stock` (bool).\n\nThe product list is pre-seeded at startup with at least
+    20 products spanning multiple categories.\n\n## Requirements\n\nAdd query-parameter-based
+    **search and filtering** to `GET /api/products`.\n\n### Query Parameters\n\n|
+    Parameter   | Type   | Description                                           \
+    \   |\n|-------------|--------|----------------------------------------------------------|\n\
+    | `q`         | str    | Case-insensitive substring search on `name`         \
+    \     |\n| `category`  | str    | Exact match on `category` (case-insensitive)\
+    \             |\n| `min_price` | float  | Include only products with `price >=
+    min_price`          |\n| `max_price` | float  | Include only products with `price
+    <= max_price`          |\n| `in_stock`  | bool   | `true` = only in-stock; `false`
+    = only out-of-stock      |\n\n### Behavior\n1. All parameters are optional; omitting
+    a parameter means no filtering on that field.\n2. Multiple filters combine with
+    AND logic (all conditions must match).\n3. `in_stock` accepts the strings `\"\
+    true\"` and `\"false\"` (case-insensitive).\n   If any other value is provided,
+    return **400** with `{\"error\": \"Invalid value for in_stock\"}`.\n4. If `min_price`
+    or `max_price` cannot be parsed as floats, return **400** with\n   `{\"error\"\
+    : \"Invalid price filter\"}`.\n5. If `min_price > max_price` (both provided),
+    return **400** with\n   `{\"error\": \"min_price cannot exceed max_price\"}`.\n\
+    6. Return **200** with a JSON array of matching products (may be empty).\n\n###
+    Notes\n- Do not paginate results in this task.\n- Preserve the original product
+    list; filtering must not mutate it.\n"
+  before_repo_set_cmd: ''
+- instance_id: my-repo.task-7
+  repo_name: my-repo
+  base_commit: 1cde102a9faf
+  image_name: shreyashcodes/anvil-images:my-repo.task-7
+  problem_statement: "# Task: Implement a Webhook Receiver with HMAC Signature Verification\n\
+    \n## Background\nThird-party services send event notifications to your API via
+    HTTP POST.\nTo prevent spoofed requests, each webhook is signed with an HMAC-SHA256
+    signature.\n\n## Requirements\n\nImplement `POST /api/webhook` that receives and
+    verifies signed webhook payloads.\n\n### Request Format\n- **Body**: raw JSON
+    bytes\n- **Headers**:\n  - `X-Signature`: hex-encoded HMAC-SHA256 of the raw request
+    body, using a shared secret\n  - `X-Event-Type`: a string identifying the event
+    (e.g. `\"order.created\"`)\n\n### Shared Secret\nStore the secret in a module-level
+    constant: `WEBHOOK_SECRET = \"supersecretkey\"`\n\n### Behavior\n1. If `X-Signature`
+    header is missing, return **400** with `{\"error\": \"Missing signature\"}`\n\
+    2. If `X-Event-Type` header is missing, return **400** with `{\"error\": \"Missing
+    event type\"}`\n3. Compute HMAC-SHA256 of the raw request body using `WEBHOOK_SECRET`.\n\
+    \   - If the computed signature does not match `X-Signature`, return **401**\n\
+    \     with `{\"error\": \"Invalid signature\"}`\n   - Use **constant-time comparison**
+    (`hmac.compare_digest`) to prevent timing attacks.\n4. If the body is not valid
+    JSON, return **400** with `{\"error\": \"Invalid JSON body\"}`\n5. On success,
+    append the event to a module-level list `received_events` as:\n   ```python\n\
+    \   {\"event_type\": <X-Event-Type value>, \"payload\": <parsed JSON body>}\n\
+    \   ```\n   Return **200** with `{\"message\": \"Webhook received\", \"event_type\"\
+    : <event type>}`\n\n### Notes\n- Process headers before attempting to parse JSON.\n\
+    - Signature verification must happen before JSON parsing.\n"
+  before_repo_set_cmd: ''
+- instance_id: my-repo.task-8
+  repo_name: my-repo
+  base_commit: 1cde102a9faf
+  image_name: shreyashcodes/anvil-images:my-repo.task-8
+  problem_statement: "# Task: Implement PATCH Endpoint for Partial User Profile Updates\n\
+    \n## Background\nThe application stores user profiles in a module-level dict `profiles`
+    keyed by integer user ID.\nEach profile has the following fields:\n- `id` (int)
+    — immutable\n- `display_name` (str)\n- `bio` (str, max 300 chars)\n- `website`
+    (str, must start with `https://` if provided)\n- `is_public` (bool)\n\nProfiles
+    are pre-seeded at startup with at least 3 sample profiles.\n\n## Requirements\n\
+    \nImplement `PATCH /api/profiles/<int:user_id>` for **partial** profile updates.\n\
+    \n### Behavior\n1. If `user_id` does not exist, return **404** with `{\"error\"\
+    : \"Profile not found\"}`\n2. Only update fields that are **present** in the request
+    JSON body.\n   - Fields not in the body must remain unchanged.\n3. The `id` field
+    must never be updated. If the body contains `id`, return **400**\n   with `{\"\
+    error\": \"Cannot update id field\"}`\n4. Validate `bio`: if longer than 300 characters,
+    return **400**\n   with `{\"error\": \"Bio exceeds 300 characters\"}`\n5. Validate
+    `website`: if provided and not starting with `https://`, return **400**\n   with
+    `{\"error\": \"Website must start with https://\"}`\n6. Validate `is_public`:
+    must be a boolean. If a non-boolean type is given (e.g., string `\"true\"`),\n\
+    \   return **400** with `{\"error\": \"is_public must be a boolean\"}`\n7. On
+    success, return **200** with the full updated profile object.\n\n### Notes\n-
+    Validations must run **before** mutating the stored profile.\n- An empty body
+    `{}` is valid and returns the profile unchanged.\n"
+  before_repo_set_cmd: ''
+- instance_id: my-repo.task-9
+  repo_name: my-repo
+  base_commit: 1cde102a9faf
+  image_name: shreyashcodes/anvil-images:my-repo.task-9
+  problem_statement: "# Task: Implement API Key Authentication Middleware\n\n## Background\n\
+    The Flask API needs to protect certain routes using API key authentication.\n\
+    API keys are stored in a module-level dict:\n\n```python\nAPI_KEYS = {\n    \"\
+    key-alpha-001\": {\"user\": \"alice\", \"role\": \"admin\"},\n    \"key-beta-002\"\
+    :  {\"user\": \"bob\",   \"role\": \"viewer\"},\n    \"key-gamma-003\": {\"user\"\
+    : \"carol\", \"role\": \"editor\"},\n}\n```\n\n## Requirements\n\nImplement a
+    `require_api_key` decorator that protects routes.\n\n### How API Keys Are Passed\n\
+    Clients send the key in the `Authorization` header as:\n```\nAuthorization: Bearer
+    <api-key>\n```\n\n### Behavior\n1. If the `Authorization` header is absent, return
+    **401** with\n   `{\"error\": \"Authorization header required\"}`\n2. If the header
+    is present but does not start with `\"Bearer \"` (note the space),\n   return
+    **401** with `{\"error\": \"Invalid authorization format\"}`\n3. Extract the key
+    after `\"Bearer \"`. If the key is not in `API_KEYS`, return **403**\n   with
+    `{\"error\": \"Invalid API key\"}`\n4. If the key is valid, inject the key metadata
+    into the request context so the route\n   can access it via `g.current_user` (a
+    dict with `user` and `role`).\n5. Use `functools.wraps` to preserve the wrapped
+    function's name.\n\n### Apply the decorator to:\n- `GET /api/admin/stats` —
+    protected; returns `{\"stats\": \"some data\", \"user\": g.current_user[\"user\"\
+    ]}`\n- `GET /api/me` — protected; returns `{\"user\": g.current_user[\"user\"\
+    ], \"role\": g.current_user[\"role\"]}`\n\n### Notes\n- Unauthenticated access
+    to protected routes must always return 401 or 403, never 200.\n- The decorator
+    must work for any route it is applied to.\n"
+  before_repo_set_cmd: ''
